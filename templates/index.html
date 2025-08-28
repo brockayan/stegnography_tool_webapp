@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Steganography Tool</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #1a1a1a;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: #2b2b2b;
+      padding: 20px;
+      border-radius: 10px;
+      width: 400px;
+      text-align: center;
+      box-shadow: 0px 0px 15px rgba(0,0,0,0.5);
+    }
+    h2 {
+      margin-bottom: 15px;
+      color: #00c853;
+    }
+    input, textarea, button {
+      margin: 10px 0;
+      padding: 10px;
+      width: 90%;
+      border-radius: 5px;
+      border: none;
+    }
+    input, textarea {
+      background: #3c3c3c;
+      color: #fff;
+    }
+    button {
+      background: #00c853;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #009624;
+    }
+    .output {
+      margin-top: 15px;
+      padding: 10px;
+      background: #424242;
+      border-radius: 5px;
+      word-wrap: break-word;
+    }
+    a.download-link {
+      display: block;
+      margin-top: 10px;
+      color: #00c853;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    a.download-link:hover {
+      text-decoration: underline;
+    }
+    .loading {
+      color: #ffeb3b;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Image Steganography</h2>
+
+    <!-- Encode Section -->
+    <h3>Encode Message</h3>
+    <input type="file" id="encodeImage" accept="image/*">
+    <textarea id="secretMessage" placeholder="Enter your secret message"></textarea>
+    <button onclick="encode()">Encode</button>
+    <div id="encodeResult" class="output"></div>
+
+    <!-- Decode Section -->
+    <h3>Decode Message</h3>
+    <input type="file" id="decodeImage" accept="image/*">
+    <button onclick="decode()">Decode</button>
+    <div id="decodeResult" class="output"></div>
+  </div>
+
+  <script>
+    async function encode() {
+      const image = document.getElementById("encodeImage").files[0];
+      const message = document.getElementById("secretMessage").value;
+      const outputDiv = document.getElementById("encodeResult");
+
+      if (!image || !message) {
+        alert("Please select an image and enter a message!");
+        return;
+      }
+
+      outputDiv.innerHTML = `<span class="loading">⏳ Encoding message...</span>`;
+
+      const formData = new FormData();
+      formData.append("image", image);
+      formData.append("message", message);
+
+      try {
+        const response = await fetch("/encode", {
+          method: "POST",
+          body: formData,
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          outputDiv.innerHTML = `
+            ✅ Message encoded successfully!<br>
+            <a class="download-link" href="/uploads/${result.output}" download>
+              ⬇️ Download Encoded Image
+            </a>
+          `;
+        } else {
+          outputDiv.innerHTML = `❌ Error: ${result.error}`;
+        }
+      } catch (err) {
+        outputDiv.innerHTML = `❌ Request failed: ${err.message}`;
+      }
+    }
+
+    async function decode() {
+      const image = document.getElementById("decodeImage").files[0];
+      const outputDiv = document.getElementById("decodeResult");
+
+      if (!image) {
+        alert("Please select an image to decode!");
+        return;
+      }
+
+      outputDiv.innerHTML = `<span class="loading">⏳ Decoding message...</span>`;
+
+      const formData = new FormData();
+      formData.append("image", image);
+
+      try {
+        const response = await fetch("/decode", {
+          method: "POST",
+          body: formData,
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          if (result.message && result.message.trim() !== "" && result.message !== "No hidden message found") {
+            outputDiv.innerHTML = `🔐 Hidden Message: <b>${result.message}</b>`;
+          } else {
+            outputDiv.innerHTML = `ℹ️ No hidden message found in this image.`;
+          }
+        } else {
+          outputDiv.innerHTML = `❌ Error: ${result.error}`;
+        }
+      } catch (err) {
+        outputDiv.innerHTML = `❌ Request failed: ${err.message}`;
+      }
+    }
+  </script>
+</body>
+</html>
